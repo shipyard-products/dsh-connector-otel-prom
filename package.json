@@ -30,12 +30,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ai-workspace-lab/dsh-connector-otel-prom.git"
+    "url": "git+https://github.com/shipyard-products/dsh-connector-otel-prom.git"
   },
   "bugs": {
-    "url": "https://github.com/ai-workspace-lab/dsh-connector-otel-prom/issues"
+    "url": "https://github.com/shipyard-products/dsh-connector-otel-prom/issues"
   },
-  "homepage": "https://github.com/ai-workspace-lab/dsh-connector-otel-prom#readme",
+  "homepage": "https://github.com/shipyard-products/dsh-connector-otel-prom",
   "dsh": {
     "builtIn": false,
     "bundle": {
