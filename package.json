@@ -1,6 +1,6 @@
 {
   "name": "@ai-workspace-lab/dsh-connector-otel-prom",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Optional standalone OpenTelemetry / Prometheus / VictoriaMetrics / Loki / Alertmanager connector plugin for DeepSeek Harness (dsh) with Vault Server KV v2 credential integration.",
   "license": "Apache-2.0 AND LicenseRef-MITNC-1.0",
   "type": "module",
@@ -27,7 +27,8 @@
     "docs/screenshots",
     "docs/dshmarket-entry.json",
     "LICENSE-MITNC-1.0",
-    "NOTICE"
+    "NOTICE",
+    "docs/screenshots/overview.png"
   ],
   "publishConfig": {
     "access": "public"
