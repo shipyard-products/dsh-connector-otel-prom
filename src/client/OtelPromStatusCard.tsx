@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import type { OtelPromConnectorStatus } from '../types.js'
+import { en, zh, type OtelPromLocaleKey } from './locales.js'
 
 export const OTEL_PROM_PLUGIN_ID = '@ai-workspace-lab/dsh-connector-otel-prom'
 export const OTEL_PROM_STATUS_ENDPOINT = '/plugins/connector-otel-prom/status'
@@ -7,24 +8,32 @@ export const OTEL_PROM_STATUS_ENDPOINT = '/plugins/connector-otel-prom/status'
 export interface OtelPromStatusCardProps {
   readonly initialStatus?: OtelPromConnectorStatus | null | undefined
   readonly fetchFn?: typeof fetch | undefined
+  readonly t?: (key: OtelPromLocaleKey, values?: Record<string, string | number>) => string
+}
+
+const defaultT = (key: OtelPromLocaleKey, values?: Record<string, string | number>) => {
+  let value: string = zh[key] ?? en[key]
+  for (const [name, replacement] of Object.entries(values ?? {})) value = value.replaceAll(`{${name}}`, String(replacement))
+  return value
 }
 
 const DEFAULT_ENDPOINTS = [
-  { key: 'metricsHost', label: 'Metrics' },
-  { key: 'logsHost', label: 'Logs' },
-  { key: 'tracesHost', label: 'Traces' },
-  { key: 'alertmanagerHost', label: 'Alertmanager' },
+  { key: 'metricsHost', label: 'metrics' },
+  { key: 'logsHost', label: 'logs' },
+  { key: 'tracesHost', label: 'traces' },
+  { key: 'alertmanagerHost', label: 'alertmanager' },
 ] as const
 
 const EXTRA_ENDPOINTS = [
-  { key: 'otlpHost', label: 'OTLP' },
-  { key: 'datawayHost', label: 'DataWay' },
+  { key: 'otlpHost', label: 'otlp' },
+  { key: 'datawayHost', label: 'dataway' },
 ] as const
 
 export function OtelPromStatusCard({
   initialStatus = null,
   fetchFn,
-}: OtelPromStatusCardProps = {}): ReactElement {
+  t = defaultT,
+}: OtelPromStatusCardProps): ReactElement {
   const [status, setStatus] = useState<OtelPromConnectorStatus | null>(initialStatus)
   const [loading, setLoading] = useState<boolean>(initialStatus === null)
   const [error, setError] = useState<string | null>(null)
@@ -62,18 +71,18 @@ export function OtelPromStatusCard({
 
   const configured = status?.configured === true
   const statusKind = status === null ? 'loading' : configured ? 'configured' : 'unconfigured'
-  const statusLabel = status === null ? '加载中' : configured ? '已配置' : '未配置'
+  const statusLabel = status === null ? t('loading') : configured ? t('configured') : t('unconfigured')
   const tools = status?.tools ?? []
 
   return (
     <section
       className="otel-prom-card"
       data-plugin={OTEL_PROM_PLUGIN_ID}
-      aria-label="开源可观测性 · OTel / PromQL"
+      aria-label={t('title')}
     >
       <header className="otel-prom-card__header">
         <div className="otel-prom-card__title-group">
-          <h3 className="otel-prom-card__title">开源可观测性 · OTel / PromQL</h3>
+          <h3 className="otel-prom-card__title">{t('title')}</h3>
           <span className="otel-prom-card__pkg">{OTEL_PROM_PLUGIN_ID}</span>
         </div>
 
@@ -87,14 +96,15 @@ export function OtelPromStatusCard({
             className="otel-prom-card__refresh"
             onClick={() => void refresh()}
             disabled={loading}
+            aria-label={t(loading ? 'refreshing' : 'refresh')}
           >
-            {loading ? '刷新中…' : '刷新'}
+            {t(loading ? 'refreshing' : 'refresh')}
           </button>
         </div>
       </header>
 
       <div className="otel-prom-card__vault-row">
-        <span className="otel-prom-card__label">Vault KV v2</span>
+          <span className="otel-prom-card__label">{t('vault')}</span>
         <code className="otel-prom-card__vault-path">
           {status?.vaultBindingPath ?? '—'}
         </code>
@@ -105,13 +115,13 @@ export function OtelPromStatusCard({
           const host = status?.endpoints?.[key] ?? null
           return (
             <div key={key} className="otel-prom-card__endpoint" data-endpoint={key}>
-              <span className="otel-prom-card__label">{label}</span>
+              <span className="otel-prom-card__label">{t(label)}</span>
               <span
                 className="otel-prom-card__endpoint-host"
                 data-empty={host ? 'false' : 'true'}
                 title={host ?? undefined}
               >
-                {host ?? '未配置'}
+                {host ?? t('notConfigured')}
               </span>
             </div>
           )
@@ -121,7 +131,7 @@ export function OtelPromStatusCard({
           if (!host) return null
           return (
             <div key={key} className="otel-prom-card__endpoint" data-endpoint={key}>
-              <span className="otel-prom-card__label">{label}</span>
+              <span className="otel-prom-card__label">{t(label)}</span>
               <span className="otel-prom-card__endpoint-host" data-empty="false" title={host}>
                 {host}
               </span>
@@ -130,8 +140,8 @@ export function OtelPromStatusCard({
         })}
       </div>
 
-      <div className="otel-prom-card__tools" aria-label="Registered observability tools">
-        <span className="otel-prom-card__label">Tools</span>
+      <div className="otel-prom-card__tools" aria-label={t('registeredTools')}>
+        <span className="otel-prom-card__label">{t('tools')}</span>
         {tools.length > 0 ? (
           tools.map((toolName) => (
             <span key={toolName} className="otel-prom-card__tool-pill">
@@ -140,14 +150,14 @@ export function OtelPromStatusCard({
           ))
         ) : (
           <span className="otel-prom-card__endpoint-host" data-empty="true">
-            未注册工具
+            {t('noTools')}
           </span>
         )}
       </div>
 
       {error ? (
         <div className="otel-prom-card__notice" data-kind="error" role="alert">
-          状态读取失败：{error}
+          {t('readFailed', { error })}
         </div>
       ) : status?.warning ? (
         <div className="otel-prom-card__notice" data-kind="warning">
