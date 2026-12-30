@@ -28,6 +28,9 @@ export const OTEL_PROM_STATUS_CARD_CSS = `
   font-size: 13px;
   line-height: 1.45;
   box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 body[data-ds-dark-theme] .otel-prom-card {
@@ -83,7 +86,8 @@ body[data-ds-dark-theme] .otel-prom-card {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .otel-prom-card__status-pill {
@@ -119,7 +123,9 @@ body[data-ds-dark-theme] .otel-prom-card {
 }
 
 .otel-prom-card__refresh {
-  padding: 4px 10px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--op-border);
   background: var(--op-surface-muted);
@@ -127,6 +133,20 @@ body[data-ds-dark-theme] .otel-prom-card {
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .otel-prom-card__header {
+    align-items: stretch;
+  }
+
+  .otel-prom-card__actions {
+    justify-content: space-between;
+  }
+
+  .otel-prom-card__endpoints {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .otel-prom-card__refresh:hover:not(:disabled) {
