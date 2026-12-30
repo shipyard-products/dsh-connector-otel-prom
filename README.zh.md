@@ -1,27 +1,56 @@
+[English](./README.md) | [简体中文](./README.zh.md)
+
 # @ai-workspace-lab/dsh-connector-otel-prom
 
-适用于 **DeepSeek Harness (`dsh`)** 与 **XWorkmate** 的独立可选 OpenTelemetry / Prometheus / VictoriaMetrics / Loki / Alertmanager 连接器插件。
+![XWorkmate v1.2.7](https://img.shields.io/badge/XWorkmate-v1.2.7-1455aa) ![DSH 0.4.0-rc.1](https://img.shields.io/badge/DSH-0.4.0--rc.1-1455aa) ![Apache-2.0 AND MITNC-1.0](https://img.shields.io/badge/License-Apache--2.0%20AND%20MITNC--1.0-087554) ![No-Anthropic](https://img.shields.io/badge/No--Anthropic-087554) ![Desktop / Cloud-Web](https://img.shields.io/badge/Desktop-Cloud--Web-485569)
 
-## 核心能力
+Query metrics, logs, traces and alerts through a Vault-backed observability connector.
 
-- **独立非内置**：以独立可选插件交付（`builtIn: false`、`cordis.patch.yml`），对其他可选插件零硬依赖，通过 `ctx.inject` 动态绑定 `connectors`、`credentials`、`tools` 与 `webServer`。
-- **Vault Server KV v2 集成**：从 Vault KV v2 逻辑路径 `kv/observability/datakit/<binding>`（默认 `hk-commercial`，API 读取 `/v1/kv/data/observability/datakit/hk-commercial`）解析可观测性端点与鉴权凭据，优先复用 Host `connectors`（`vault-server`）与 `credentials`（`connectors/vault-server`），强制校验 HTTPS（本地测试与 OrbStack 允许 `http://127.0.0.1` / `http://localhost`），并对所有错误与状态输出做完整脱敏。
-- **支持的 Vault 字段**：`region`、`metrics_url`、`logs_url`、`traces_url`、`alertmanager_url`、`auth_type`（`none` | `bearer` | `basic` | `df-api-key` | `api-key`）、`username`、`password`、`bearer_token`、`df_api_key` / `api_key`、`auth_header`，以及 DataKit / OTLP 上报键（`DATAWAY_URL`、`DATAWAY_TOKEN`、`OTEL_EXPORTER_OTLP_ENDPOINT`、`OTEL_EXPORTER_OTLP_HEADERS`、`OTEL_TOKEN`）。
-- **开源标准与观测云客户端**：
-  - **Prometheus / VictoriaMetrics / Guance PromQL**：`queryInstant`、`queryRange` 或观测云 OpenAPI `POST /api/v1/df/query_data_v1`
-  - **Loki / VictoriaLogs / Guance 日志**：`queryLogs`（`/loki/api/v1/query_range`、`/select/logsql/query` 或观测云 DQL）
-  - **Jaeger / VictoriaTraces / Tempo / Guance 链路**：`queryTraces`（`/api/traces` 或观测云 DQL）
-  - **Alertmanager v2 / Webhook v4 / Guance 未恢复事件**：`listAlerts`（`/api/v2/alerts` 或观测云 `POST /api/v1/events/abnormal/list`）与 `normalizeAlertmanagerWebhook`
-- **内置注册工具**：
-  - `obs_promql_query`
-  - `obs_logql_query`
-  - `obs_trace_query`
-  - `obs_alertmanager_alerts`
-- **桌面鉴权状态接口**：`GET /plugins/connector-otel-prom/status` 受 `webServer.verifyDesktop` 保护，仅返回脱敏后的端点 Host 列表、Vault 绑定路径与已注册工具列表，绝不泄露凭据。
+## 插件展示
 
-## 开发与校验
+![OpenTelemetry 与 Prometheus 端点](./docs/screenshots/overview.png)
 
-```bash
-pnpm install
-pnpm run check
+XWorkmate.app 内置运行时 · Cloud-Web · 隔离演示环境，状态来自模拟数据。
+
+## 插件特性
+
+- Query Prometheus, VictoriaMetrics, Loki, VictoriaLogs, Jaeger, Tempo and Alertmanager compatible APIs.
+- Resolve endpoint credentials through Vault KV v2 and the host Vault Server connector.
+- Expose focused DSH tools for PromQL, LogQL, trace queries and alert retrieval.
+- Protect status routes with host verification and redact credentials from returned status and errors.
+
+## 安装与启用
+
+```sh
+dsh plugin add @ai-workspace-lab/dsh-connector-otel-prom
 ```
+
+在 DSH Market（`dshmarket`）搜索 `@ai-workspace-lab/dsh-connector-otel-prom`，安装到当前配置并启用。
+
+最小 `cordis.patch.yml` 注册示例：
+
+```yaml
+- insert:
+    - id: connector-otel-prom
+      name: '@ai-workspace-lab/dsh-connector-otel-prom'
+```
+
+通过 DSH 凭据库或宿主 Vault 集成配置凭据，不要在补丁文件中填写秘密值。
+
+## 兼容性
+
+| 组件 | 目标 |
+| --- | --- |
+| DSH | 0.4.0-rc.1 |
+| XWorkmate | v1.2.7 |
+| Node.js | ≥22 |
+| Desktop | 通过 DSH 宿主支持 |
+| Cloud-Web | Desktop status route is protected with verifyDesktop. Cloud-Web depends on host route availability and is not independently validated. |
+
+## 协议与合规
+
+项目原创作品许可为 **Apache-2.0 AND LicenseRef-MITNC-1.0**（[Apache-2.0](./LICENSE) 与 [MITNC-1.0](./LICENSE-MITNC-1.0)）。MITNC 对 Anthropic 及其定义的关联用途增加来源可见限制，因此组合条款不属于 OSI 认可的开源许可。第三方组件继续适用其原始许可和声明。本插件不依赖 Anthropic SDK 或模型。
+
+## 关于 XWorkmate
+
+本插件是面向 DSH 0.4.0-rc.1 的可选 XWorkmate v1.2.7 扩展。本项目原创作品采用 Apache-2.0 AND LicenseRef-MITNC-1.0；MITNC 附加条款限制 Anthropic 及其定义的关联用途，因此组合许可属于带来源可见限制的许可，不应描述为 OSI 认可的开源许可。第三方组件继续适用各自的许可与声明。插件面向 XWorkmate Desktop 与 Cloud-Web；Cloud-Web 需要具备上文所述的宿主路由支持。本插件不依赖 Anthropic SDK 或模型。参见 [XWorkmate 官网](https://xworktech.com/products/xworkmate/)。
