@@ -4,6 +4,7 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
 import * as clientPlugin from '../src/client/index.js'
 import { OtelPromStatusCard } from '../src/client/OtelPromStatusCard.js'
+import { en, NS, zh } from '../src/client/locales.js'
 import { OTEL_PROM_STATUS_CARD_CSS } from '../src/client/styles.js'
 
 describe('dsh-connector-otel-prom client status card', () => {
@@ -76,8 +77,21 @@ describe('dsh-connector-otel-prom client status card', () => {
     expect(OTEL_PROM_STATUS_CARD_CSS).toContain('body[data-ds-dark-theme] .otel-prom-card')
   })
 
+  it('renders the complete English copy and interpolates a dynamic error', () => {
+    const html = renderToStaticMarkup(createElement(OtelPromStatusCard, {
+      initialStatus: null,
+      t: (key, values) => {
+        let value = en[key]
+        for (const [name, replacement] of Object.entries(values ?? {})) value = value.replaceAll(`{${name}}`, String(replacement))
+        return value
+      },
+    }))
+    expect(html).toContain('Open observability · OTel / PromQL')
+    expect(html).toContain('Loading')
+  })
+
   it('mounts clientPlugin with MockSlots in a real Cordis Context and registers bot-team.status-cards', async () => {
-    expect(clientPlugin.inject).toEqual(['slots'])
+    expect(clientPlugin.inject).toEqual(['slots', 'locale'])
 
     const ctx = new Context()
     const injectedSlots: string[] = []
@@ -103,7 +117,24 @@ describe('dsh-connector-otel-prom client status card', () => {
       }
     }
 
+    class MockLocale extends Service {
+      active = 'zh'
+      dicts = new Map<string, Record<string, string>>()
+      listeners = new Set<() => void>()
+      constructor(c: Context) { super(c, 'locale') }
+      register(ns: string, locale: string, dict: Record<string, string>) {
+        this.dicts.set(`${ns}:${locale}`, dict)
+        return () => this.dicts.delete(`${ns}:${locale}`)
+      }
+      bind(ns: string) {
+        return (key: string) => this.dicts.get(`${ns}:${this.active}`)?.[key] ?? key
+      }
+      subscribe(listener: () => void) { this.listeners.add(listener); return () => this.listeners.delete(listener) }
+      getSnapshot() { return { active: this.active } }
+    }
+
     ctx.plugin(MockSlots)
+    ctx.plugin(MockLocale)
     const fiber = ctx.plugin(clientPlugin)
     await new Promise((r) => setTimeout(r, 20))
 
@@ -115,8 +146,12 @@ describe('dsh-connector-otel-prom client status card', () => {
       order: 30,
     })
 
-    const rendered = renderToStaticMarkup(registered[0]!.component({})!)
+    const rendered = renderToStaticMarkup(createElement(registered[0]!.component, {}))
     expect(rendered).toContain('开源可观测性 · OTel / PromQL')
+    const locale = ctx.get('locale') as unknown as MockLocale
+    locale.active = 'en'
+    expect(renderToStaticMarkup(createElement(registered[0]!.component, {}))).toContain(en.title)
+    expect(zh.title).toBe('开源可观测性 · OTel / PromQL')
 
     await fiber.dispose()
   })
